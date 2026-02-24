@@ -73,13 +73,6 @@ new class extends Component
         </flux:callout>
     @endif
 
-    <flux:input
-        wire:model.live.debounce.300ms="search"
-        type="search"
-        :placeholder="__('Search ebooks by name or description...')"
-        icon="magnifying-glass"
-        class="max-w-md"
-    />
 
     @if($this->ebooks->isEmpty())
         <div class="rounded-xl border border-zinc-200 bg-white p-12 text-center dark:border-zinc-700 dark:bg-zinc-900">
@@ -91,10 +84,19 @@ new class extends Component
             </flux:button>
         </div>
     @else
+        <flux:input 
+            wire:model.live.debounce.300ms="search" 
+            type="search" 
+            :placeholder="__('Search ebooks by name or description...')" 
+            icon="magnifying-glass" 
+            class="max-w-md mb-4" 
+        />
+
         <flux:table :paginate="$this->ebooks">
             <flux:table.columns>
                 <flux:table.column sortable :sorted="$sortBy === 'name'" :direction="$sortDirection" wire:click="sort('name')">{{ __('Name') }}</flux:table.column>
                 <flux:table.column>{{ __('PDF') }}</flux:table.column>
+                <flux:table.column>{{ __('Status') }}</flux:table.column>
                 <flux:table.column sortable :sorted="$sortBy === 'created_at'" :direction="$sortDirection" wire:click="sort('created_at')">{{ __('Created') }}</flux:table.column>
                 <flux:table.column>{{ __('Actions') }}</flux:table.column>
             </flux:table.columns>
@@ -126,6 +128,14 @@ new class extends Component
                                 
                             @else
                                 <flux:badge size="sm" variant="subtle" inset="top bottom">—</flux:badge>
+                            @endif
+                        </flux:table.cell>
+
+                        <flux:table.cell>
+                            @if($ebook->status)
+                                <flux:badge size="sm" color="green" inset="top bottom">{{ __('Active') }}</flux:badge>
+                            @else
+                                <flux:badge size="sm" color="red" inset="top bottom">{{ __('Inactive') }}</flux:badge>
                             @endif
                         </flux:table.cell>
 

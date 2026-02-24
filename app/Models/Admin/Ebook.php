@@ -21,6 +21,7 @@ class Ebook extends Model implements HasMedia
         'name',
         'description',
         'category_id',
+        'status',
     ];
 
     /**

@@ -23,6 +23,9 @@ new class extends Component
 
     public $file = null;
 
+    #[Validate('required|boolean')]
+    public bool $status = true;
+
     public function store(): void
     {
         if ($this->description === '') {
@@ -34,6 +37,7 @@ new class extends Component
         $ebook = Ebook::create([
             'name' => $this->name,
             'description' => $this->description,
+            'status' => $this->status,
         ]);
 
         // Handle thumbnail upload
@@ -115,6 +119,14 @@ new class extends Component
                         <flux:text variant="subtle" class="mt-2 text-sm">{{ $file->getClientOriginalName() }}</flux:text>
                     @endif
                 </flux:field>
+
+                <div class="space-y-4">
+                    <flux:field >
+                        <flux:label>{{ __('Status') }}</flux:label>
+                        <flux:switch wire:model.boolean="status" />
+                        <flux:error name="status" />
+                    </flux:field>
+                </div>
 
                 <div class="flex justify-end gap-2">
                     <flux:button variant="ghost" :href="route('ebooks')" wire:navigate class="min-w-24">

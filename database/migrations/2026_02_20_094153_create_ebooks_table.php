@@ -16,6 +16,7 @@ return new class extends Migration
             $table->string('name');
             $table->text('description')->nullable();
             $table->unsignedBigInteger('category_id')->nullable();
+            $table->boolean('status')->default(true);
             $table->timestamps();
         });
     }

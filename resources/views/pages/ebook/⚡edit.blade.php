@@ -22,12 +22,16 @@ new class extends Component
 
     #[Validate('nullable|file|mimes:pdf|max:10240')]
     public $file = null;
+    
+    #[Validate('required|boolean')]
+    public bool $status;
 
     public function mount(Ebook $ebook): void
     {
         $this->ebook = $ebook;
         $this->name = $ebook->name;
         $this->description = $ebook->description;
+        $this->status = $ebook->status;
     }
 
     public function update(): void
@@ -37,10 +41,11 @@ new class extends Component
         }
 
         $this->validate();
-
+        
         $this->ebook->update([
             'name' => $this->name,
             'description' => $this->description,
+            'status' => (bool) $this->status,
         ]);
 
         // Handle thumbnail upload/replacement
@@ -154,6 +159,14 @@ new class extends Component
                     </a>
                 @endif
             </flux:field>
+
+            <div class="space-y-4">
+                <flux:field>
+                    <flux:label>{{ __('Status') }}</flux:label>
+                    <flux:switch wire:model.boolean="status" />
+                    <flux:error name="status" />
+                </flux:field>
+            </div>
 
             <div class="flex justify-end">
                 <flux:button variant="ghost" :href="route('ebooks')" wire:navigate class="min-w-24 mr-2">
