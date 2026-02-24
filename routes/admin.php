@@ -8,7 +8,6 @@ Route::prefix('admin')->group(function () {
         ->name('dashboard');
 
     Route::middleware(['auth', 'verified'])->group(function () {
-        Route::livewire('/posts/create', 'pages::post.create');
         Route::livewire('ebooks', 'pages::ebook.index')->name('ebooks');
         Route::livewire('ebooks/create', 'pages::ebook.create')->name('ebooks.create');
         Route::livewire('ebooks/{ebook}/edit', 'pages::ebook.edit')->name('ebooks.edit');

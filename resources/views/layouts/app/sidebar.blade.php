@@ -15,7 +15,7 @@
                     <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>
                         {{ __('Dashboard') }}
                     </flux:sidebar.item>
-                    <flux:sidebar.item icon="home" :href="route('ebooks')" :current="request()->routeIs('ebooks')" wire:navigate>
+                    <flux:sidebar.item icon="book-open-text" :href="route('ebooks')" :current="request()->routeIs('ebooks*')" wire:navigate>
                         {{ __('E Books') }}
                     </flux:sidebar.item>
                 </flux:sidebar.group>
