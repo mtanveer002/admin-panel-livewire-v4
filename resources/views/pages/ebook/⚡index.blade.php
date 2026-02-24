@@ -120,7 +120,10 @@ new class extends Component
 
                         <flux:table.cell>
                             @if($ebook->getFirstMedia('file'))
-                                <flux:badge size="sm" color="green" inset="top bottom" icon="document-text">{{ __('Available') }}</flux:badge>
+                                <a href="{{ $ebook->getFirstMediaUrl('file') }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-sm font-medium text-zinc-700 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-zinc-100">
+                                    <flux:badge size="sm" color="green" inset="top bottom" icon="document-text">{{ __('Available') }}</flux:badge>
+                                </a>
+                                
                             @else
                                 <flux:badge size="sm" variant="subtle" inset="top bottom">—</flux:badge>
                             @endif
@@ -135,11 +138,27 @@ new class extends Component
                                     <flux:menu.item :href="route('ebooks.edit', $ebook)" wire:navigate icon="pencil">
                                         {{ __('Edit') }}
                                     </flux:menu.item>
-                                    <flux:menu.item wire:click="delete({{ $ebook->id }})" wire:confirm="{{ __('Are you sure you want to delete this ebook?') }}" icon="trash" class="text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300">
-                                        {{ __('Delete') }}
-                                    </flux:menu.item>
+                                    <flux:modal.trigger name="delete-ebook-{{ $ebook->id }}">
+                                        <flux:menu.item icon="trash" class="text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300">
+                                            {{ __('Delete') }}
+                                        </flux:menu.item>
+                                    </flux:modal.trigger>
                                 </flux:menu>
                             </flux:dropdown>
+
+                            <x-delete-confirmation-modal
+                                :name="'delete-ebook-' . $ebook->id"
+                                :title="__('Delete ebook?')"
+                                :cancel-label="__('Cancel')"
+                            >
+                                {{ __('You\'re about to delete this ebook.') }}<br>
+                                {{ __('This action cannot be reversed.') }}
+                                <x-slot:confirm>
+                                    <flux:button variant="danger" wire:click="delete({{ $ebook->id }})">
+                                        {{ __('Delete ebook') }}
+                                    </flux:button>
+                                </x-slot:confirm>
+                            </x-delete-confirmation-modal>
                         </flux:table.cell>
                         </flux:table.row>
                 @endforeach
