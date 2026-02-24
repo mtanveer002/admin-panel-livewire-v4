@@ -47,6 +47,10 @@ new class extends Component
 }; ?>
 
 <div class="flex h-full w-full flex-1 flex-col gap-4 rounded-xl">
+    <x-slot:title>
+        {{ __('E-Books') }}
+    </x-slot:title>
+
     <div class="flex items-center justify-between">
         <div>
             <flux:heading>{{ __('E Books') }}</flux:heading>
