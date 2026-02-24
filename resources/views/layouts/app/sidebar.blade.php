@@ -84,6 +84,11 @@
 
         {{ $slot }}
 
+        @persist('toast')
+            <flux:toast />
+        @endpersist
+        @livewire('toast-session-bridge')
+
         @livewireScriptConfig
         @fluxScripts
     </body>

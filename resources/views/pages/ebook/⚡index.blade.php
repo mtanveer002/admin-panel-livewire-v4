@@ -67,13 +67,6 @@ new class extends Component
         </flux:button>
     </div>
 
-    @if(session()->has('message'))
-        <flux:callout variant="success" icon="check-circle">
-            {{ session('message') }}
-        </flux:callout>
-    @endif
-
-
     @if($this->ebooks->isEmpty())
         <div class="rounded-xl border border-zinc-200 bg-white p-12 text-center dark:border-zinc-700 dark:bg-zinc-900">
             <flux:icon.book-open class="mx-auto mb-4 size-12 text-zinc-400" />

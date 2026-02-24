@@ -66,7 +66,7 @@ new class extends Component
                 ->toMediaCollection('file');
         }
 
-        session()->flash('message', __('Ebook updated successfully.'));
+        toast()->success(__('Ebook updated successfully.'));
 
         $this->redirect(route('ebooks'), navigate: true);
     }
@@ -83,12 +83,6 @@ new class extends Component
             <flux:subheading>{{ __('Update ebook information') }}</flux:subheading>
         </div>
     </div>
-
-    @if(session()->has('message'))
-        <flux:callout variant="success" icon="check-circle">
-            {{ session('message') }}
-        </flux:callout>
-    @endif
 
     <flux:card class="w-full space-y-6">
         <form wire:submit="update" class="space-y-6">

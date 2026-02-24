@@ -56,7 +56,7 @@ new class extends Component
                 ->toMediaCollection('file');
         }
 
-        session()->flash('message', __('Ebook created successfully.'));
+        toast()->success(__('Ebook created successfully.'));
 
         $this->redirect(route('ebooks'), navigate: true);
     }
