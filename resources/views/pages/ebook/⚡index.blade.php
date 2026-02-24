@@ -10,6 +10,8 @@ new class extends Component
 {
     use WithPagination;
 
+    public string $search = '';
+
     public string $sortBy = 'created_at';
 
     public string $sortDirection = 'desc';
@@ -28,6 +30,10 @@ new class extends Component
     public function ebooks(): LengthAwarePaginator
     {
         return Ebook::query()
+            ->when($this->search !== '', fn ($q) => $q->where(function ($q) {
+                $q->where('name', 'like', '%' . $this->search . '%')
+                    ->orWhere('description', 'like', '%' . $this->search . '%');
+            }))
             ->when($this->sortBy === 'name', fn ($q) => $q->orderBy('name', $this->sortDirection))
             ->when($this->sortBy === 'created_at', fn ($q) => $q->orderBy('created_at', $this->sortDirection))
             ->paginate(10);
@@ -66,6 +72,14 @@ new class extends Component
             {{ session('message') }}
         </flux:callout>
     @endif
+
+    <flux:input
+        wire:model.live.debounce.300ms="search"
+        type="search"
+        :placeholder="__('Search ebooks by name or description...')"
+        icon="magnifying-glass"
+        class="max-w-md"
+    />
 
     @if($this->ebooks->isEmpty())
         <div class="rounded-xl border border-zinc-200 bg-white p-12 text-center dark:border-zinc-700 dark:bg-zinc-900">

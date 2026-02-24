@@ -18,7 +18,9 @@ new class extends Component
     #[Validate('nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048')]
     public $thumbnail = null;
 
-    #[Validate('nullable|file|mimes:pdf|max:10240')]
+    #[Validate('required', 'file', 'mimes:pdf', 'Please provide a PDF file', 'max:10240')]
+
+
     public $file = null;
 
     public function store(): void
@@ -57,7 +59,10 @@ new class extends Component
 }; ?>
 
     <div class="flex h-full w-full flex-1 flex-col gap-4 rounded-xl">
-        <flux:card class="w-full max-w-2xl space-y-6">
+        <x-slot:title>
+            {{ __('Create Ebook') }}
+        </x-slot:title>
+        <flux:card class="w-full space-y-6">
             <div>
                 <flux:heading size="lg">{{ __('Create Ebook') }}</flux:heading>
                 <flux:text class="mt-2">{{ __('Add a new ebook to your collection') }}</flux:text>
@@ -68,7 +73,6 @@ new class extends Component
                     wire:model="name"
                     :label="__('Name')"
                     type="text"
-                    required
                     autofocus
                     :error="$errors->first('name')"
                 />
@@ -106,6 +110,7 @@ new class extends Component
                         :error="$errors->first('file')"
                     />
                     <flux:description>{{ __('Upload the PDF file for the ebook (max 10MB)') }}</flux:description>
+                    <flux:error name="file" />
                     @if($file)
                         <flux:text variant="subtle" class="mt-2 text-sm">{{ $file->getClientOriginalName() }}</flux:text>
                     @endif
