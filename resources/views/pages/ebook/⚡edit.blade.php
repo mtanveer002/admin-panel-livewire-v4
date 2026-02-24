@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Admin\Ebook;
+use Illuminate\Support\Str;
 use Livewire\Attributes\Validate;
 use Livewire\Component;
 use Livewire\Features\SupportFileUploads\WithFileUploads;
@@ -57,12 +58,14 @@ new class extends Component
                 ->toMediaCollection('thumbnail');
         }
 
-        // Handle file upload/replacement
+        // Handle file upload/replacement (random prefix so URL is not guessable, keep original name)
         if ($this->file) {
             $this->ebook->clearMediaCollection('file');
+            $originalName = $this->file->getClientOriginalName();
+            $randomFileName = Str::random(40) . '_' . $originalName;
             $this->ebook->addMedia($this->file->getRealPath())
                 ->usingName($this->file->getClientOriginalName())
-                ->usingFileName($this->file->getClientOriginalName())
+                ->usingFileName($randomFileName)
                 ->toMediaCollection('file');
         }
 

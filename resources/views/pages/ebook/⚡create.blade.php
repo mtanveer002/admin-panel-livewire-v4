@@ -48,11 +48,13 @@ new class extends Component
                 ->toMediaCollection('thumbnail');
         }
 
-        // Handle file upload
+        // Handle file upload (random prefix so URL is not guessable, keep original name)
         if ($this->file) {
+            $originalName = $this->file->getClientOriginalName();
+            $randomFileName = Str::random(40) . '_' . $originalName;
             $ebook->addMedia($this->file->getRealPath())
                 ->usingName($this->file->getClientOriginalName())
-                ->usingFileName($this->file->getClientOriginalName())
+                ->usingFileName($randomFileName)
                 ->toMediaCollection('file');
         }
 
