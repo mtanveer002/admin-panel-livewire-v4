@@ -33,6 +33,8 @@ new class extends Component
     /** @var array<int, bool> */
     public array $secondary_category_featured = [];
 
+    public string $secondaryCategorySearch = '';
+
     /** @var array<int> */
     #[Validate('array')]
     #[Validate('each:exists:resources,id')]
@@ -58,6 +60,16 @@ new class extends Component
     public function categories(): Collection
     {
         return ResourceCategory::where('status', true)->orderBy('name')->get();
+    }
+
+    #[Computed]
+    public function filteredSecondaryCategories(): Collection
+    {
+        $search = trim($this->secondaryCategorySearch);
+        return $this->categories
+            ->when($this->primary_category_id !== null, fn ($c) => $c->where('id', '!=', $this->primary_category_id))
+            ->when($search !== '', fn ($c) => $c->filter(fn ($cat) => str_contains(strtolower($cat->name), strtolower($search)) || str_contains(strtolower($cat->slug ?? ''), strtolower($search))))
+            ->values();
     }
 
     #[Computed]
@@ -103,6 +115,15 @@ new class extends Component
     public function removeFaq(int $index): void
     {
         array_splice($this->faqs, $index, 1);
+    }
+
+    public function removeSecondaryCategory(int $id): void
+    {
+        $this->secondary_category_ids = array_values(array_filter(
+            $this->secondary_category_ids,
+            fn ($cid) => (int) $cid !== $id
+        ));
+        unset($this->secondary_category_featured[$id]);
     }
 
     public function store(): void
@@ -235,25 +256,13 @@ new class extends Component
         {{-- Card 2: Secondary Categories --}}
         <flux:card class="w-full">
             <flux:heading size="lg" class="mb-4">{{ __('Secondary Categories') }}</flux:heading>
-            <flux:description class="mb-4">{{ __('Optionally add this resource to more categories.') }}</flux:description>
-
-            
-
-
-            <div class="space-y-2 rounded-lg border border-zinc-200 p-3 dark:border-zinc-700">
-                @foreach($this->categories as $category)
-                    @if($category->id !== $primary_category_id)
-                        <div class="flex flex-wrap items-center gap-3">
-                            <flux:input type="checkbox" wire:model.live="secondary_category_ids" value="{{ $category->id }}" :id="'sec-cat-' . $category->id" />
-                            <flux:label :for="'sec-cat-' . $category->id" class="text-sm">{{ $category->name }}</flux:label>
-                            @if(in_array($category->id, $secondary_category_ids))
-                                <flux:input type="checkbox" wire:model="secondary_category_featured.{{ $category->id }}" :id="'featured-cat-' . $category->id" />
-                                <flux:label :for="'featured-cat-' . $category->id" class="text-xs text-zinc-500">{{ __('Featured in this category') }}</flux:label>
-                            @endif
-                        </div>
-                    @endif
-                @endforeach
-            </div>
+            <flux:description class="mb-4">{{ __('Optionally add this resource to more categories. Search and select multiple.') }}</flux:description>
+            <x-secondary-category-picker
+                :filteredCategories="$this->filteredSecondaryCategories"
+                :categories="$this->categories"
+                :selectedIds="$secondary_category_ids"
+                :featuredMap="$secondary_category_featured"
+            />
         </flux:card>
 
         {{-- Card 3: Sections --}}
