@@ -154,6 +154,11 @@ new class extends Component
         unset($this->secondary_category_featured[$id]);
     }
 
+    public function toggleSecondaryCategoryFeatured(int $id): void
+    {
+        $this->secondary_category_featured[$id] = !($this->secondary_category_featured[$id] ?? false);
+    }
+
     public function update(): void
     {
         $this->validate([
