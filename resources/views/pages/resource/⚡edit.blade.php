@@ -86,7 +86,7 @@ new class extends Component
     #[Computed]
     public function categories(): Collection
     {
-        return ResourceCategory::query()->orderBy('name')->get();
+        return ResourceCategory::where('status', true)->orderBy('name')->get();
     }
 
     #[Computed]
@@ -230,114 +230,91 @@ new class extends Component
     <x-slot:title>
         {{ __('Edit Resource') }}
     </x-slot:title>
-
-    <div class="flex items-center justify-between">
-        <div>
-            <flux:heading>{{ __('Edit Resource') }}</flux:heading>
-            <flux:subheading>{{ __('Update resource information') }}</flux:subheading>
-        </div>
+    <div>
+        <flux:heading size="lg">{{ __('Edit Resource') }}</flux:heading>
+        <flux:text class="mt-2">{{ __('Update resource information') }}</flux:text>
     </div>
 
-    <flux:card class="w-full space-y-6">
-        <form wire:submit="update" class="space-y-6">
-            <flux:input
-                wire:model="title"
-                wire:model.live.debounce.300ms="title"
-                :label="__('Title')"
-                type="text"
-                required
-                autofocus
-                :error="$errors->first('title')"
-            />
-
-            <flux:input
-                wire:model="slug"
-                :label="__('Slug')"
-                type="text"
-                :error="$errors->first('slug')"
-            />
-
-            <flux:field>
-                <flux:label>{{ __('Thumbnail Image') }}</flux:label>
-                @if($this->resource->getFirstMediaUrl('thumbnail'))
-                    <div class="mb-2">
-                        <img
-                            src="{{ $this->resource->getFirstMediaUrl('thumbnail', 'thumb') }}"
-                            alt="{{ $this->resource->title }}"
-                            class="h-32 w-32 rounded-lg object-cover"
-                        />
-                        <flux:text variant="subtle" class="mt-1 text-sm">{{ __('Current thumbnail') }}</flux:text>
-                    </div>
-                @endif
+    <form wire:submit="update" class="space-y-6">
+        {{-- Card 1: Basic Information --}}
+        <flux:card class="w-full">
+            <flux:heading size="lg" class="mb-4">{{ __('Basic Information') }}</flux:heading>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <flux:input
-                    wire:model="thumbnail"
-                    type="file"
-                    accept="image/jpeg,image/png,image/jpg,image/gif,image/webp"
-                    :error="$errors->first('thumbnail')"
+                    wire:model="title"
+                    wire:model.live.debounce.300ms="title"
+                    :label="__('Title')"
+                    type="text"
+                    required
+                    autofocus
+                    :error="$errors->first('title')"
                 />
-                <flux:description>{{ __('Upload a new thumbnail to replace the current one (max 2MB)') }}</flux:description>
-                @if($thumbnail)
-                    <div class="mt-2">
-                        <img src="{{ $thumbnail->temporaryUrl() }}" alt="Preview" class="h-32 w-32 rounded-lg object-cover" />
-                        <flux:text variant="subtle" class="mt-1 text-sm">{{ __('New thumbnail preview') }}</flux:text>
-                    </div>
-                @endif
-            </flux:field>
-
-            <flux:field>
-                <flux:label>{{ __('Primary Category') }}</flux:label>
-                <flux:select wire:model.live="primary_category_id" :placeholder="__('Select primary category')" class="w-full">
-                    @foreach($this->categories as $category)
-                        <flux:option :value="$category->id">{{ $category->name }}</flux:option>
-                    @endforeach
-                </flux:select>
-                <flux:error name="primary_category_id" />
-            </flux:field>
-
-            <flux:field>
-                <flux:label>{{ __('Secondary Categories') }}</flux:label>
-                <flux:description class="mb-2">{{ __('Optionally add this resource to more categories. Search and select multiple.') }}</flux:description>
-                <x-secondary-category-picker
-                    :filteredCategories="$this->filteredSecondaryCategories"
-                    :categories="$this->categories"
-                    :selectedIds="$secondary_category_ids"
-                    :featuredMap="$secondary_category_featured"
-                />
-            </flux:field>
-
-            <flux:field>
-                <flux:label>{{ __('Related Resources') }}</flux:label>
-                @if($primary_category_id)
-                    <flux:description class="mb-2">{{ __('Resources in the same primary or secondary categories (excluding this one).') }}</flux:description>
-                    @if($this->relatedResourcesOptions->isEmpty())
-                        <flux:text variant="subtle" class="text-sm">{{ __('No other resources in selected categories.') }}</flux:text>
-                    @else
-                        <select wire:model="related_resource_ids" multiple class="mt-1 block w-full max-w-md rounded-lg border border-zinc-200 bg-white py-2 text-sm dark:border-zinc-700 dark:bg-zinc-900" size="5">
-                            @foreach($this->relatedResourcesOptions as $res)
-                                <option value="{{ $res->id }}">{{ $res->title }}</option>
-                            @endforeach
-                        </select>
+                <flux:field>
+                    <flux:label>{{ __('Primary Category') }}</flux:label>
+                    <flux:select wire:model.live="primary_category_id" :placeholder="__('Select primary category')" class="w-full">
+                        @foreach($this->categories as $category)
+                            <flux:select.option :value="$category->id">{{ $category->name }}</flux:select.option>
+                        @endforeach
+                    </flux:select>
+                    <flux:error name="primary_category_id" />
+                </flux:field>
+                <flux:field>
+                    <flux:label>{{ __('Thumbnail Image') }}</flux:label>
+                    <flux:input
+                        wire:model="thumbnail"
+                        type="file"
+                        accept="image/jpeg,image/png,image/jpg,image/gif,image/webp"
+                        :error="$errors->first('thumbnail')"
+                    />
+                    <flux:description>{{ $thumbnail ? __('New thumbnail preview below') : __('Upload a new thumbnail to replace the current one (max 2MB)') }}</flux:description>
+                    @if($thumbnail)
+                        <div class="mt-2">
+                            <img src="{{ $thumbnail->temporaryUrl() }}" alt="Preview" class="h-32 w-32 rounded-lg object-cover" />
+                            <flux:text variant="subtle" class="mt-1 text-sm">{{ __('New thumbnail preview') }}</flux:text>
+                        </div>
                     @endif
-                @else
-                    <flux:text variant="subtle" class="text-sm">{{ __('Select primary category to see related resources.') }}</flux:text>
-                @endif
-                <flux:error name="related_resource_ids" />
-            </flux:field>
+                    @if($this->resource->getFirstMediaUrl('thumbnail') && !$thumbnail)
+                        <div class="mb-2">
+                            <img
+                                src="{{ $this->resource->getFirstMediaUrl('thumbnail', 'thumb') }}"
+                                alt="{{ $this->resource->title }}"
+                                class="h-32 w-32 rounded-lg object-cover"
+                            />
+                            <flux:text variant="subtle" class="mt-1 text-sm">{{ __('Current thumbnail') }}</flux:text>
+                        </div>
+                    @endif
+                </flux:field>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <flux:field style="align-content: start;">
+                        <flux:label>{{ __('Featured') }}</flux:label>
+                        <flux:switch wire:model.boolean="is_featured" />
+                        <flux:description>{{ __('Show as featured globally') }}</flux:description>
+                    </flux:field>
+                    <flux:field style="align-content: start;">
+                        <flux:label>{{ __('Status') }}</flux:label>
+                        <flux:switch wire:model.boolean="isPublished" />
+                        <flux:description>{{ $isPublished ? __('Published') : __('Draft') }}</flux:description>
+                    </flux:field>
+                </div>
+            </div>
+        </flux:card>
 
-            <flux:field>
-                <flux:label>{{ __('Featured') }}</flux:label>
-                <flux:switch wire:model.boolean="is_featured" />
-                <flux:description>{{ __('Show as featured globally') }}</flux:description>
-            </flux:field>
+        {{-- Card 2: Secondary Categories --}}
+        <flux:card class="w-full">
+            <flux:heading size="lg" class="mb-4">{{ __('Secondary Categories') }}</flux:heading>
+            <flux:description class="mb-4">{{ __('Optionally add this resource to more categories. Search and select multiple.') }}</flux:description>
+            <x-secondary-category-picker
+                :filteredCategories="$this->filteredSecondaryCategories"
+                :categories="$this->categories"
+                :selectedIds="$secondary_category_ids"
+                :featuredMap="$secondary_category_featured"
+            />
+        </flux:card>
 
-            <flux:field>
-                <flux:label>{{ __('Status') }}</flux:label>
-                <flux:switch wire:model.boolean="isPublished" />
-                <flux:description>{{ $isPublished ? __('Published') : __('Draft') }}</flux:description>
-            </flux:field>
-
+        {{-- Card 3: Sections --}}
+        <flux:card class="w-full">
+            <flux:heading size="lg" class="mb-4">{{ __('Sections') }}</flux:heading>
             <div class="space-y-4">
-                <flux:heading size="sm">{{ __('Sections') }}</flux:heading>
                 @foreach($sections as $index => $section)
                     <div class="rounded-lg border border-zinc-200 p-4 dark:border-zinc-700" wire:key="section-{{ $index }}">
                         <div class="flex items-start justify-between gap-2">
@@ -351,9 +328,12 @@ new class extends Component
                 @endforeach
                 <flux:button type="button" variant="outline" size="sm" icon="plus" wire:click="addSection">{{ __('Add section') }}</flux:button>
             </div>
+        </flux:card>
 
+        {{-- Card 4: FAQs --}}
+        <flux:card class="w-full">
+            <flux:heading size="lg" class="mb-4">{{ __('FAQs') }}</flux:heading>
             <div class="space-y-4">
-                <flux:heading size="sm">{{ __('FAQs') }}</flux:heading>
                 @foreach($faqs as $index => $faq)
                     <div class="rounded-lg border border-zinc-200 p-4 dark:border-zinc-700" wire:key="faq-{{ $index }}">
                         <div class="flex items-start justify-between gap-2">
@@ -367,15 +347,40 @@ new class extends Component
                 @endforeach
                 <flux:button type="button" variant="outline" size="sm" icon="plus" wire:click="addFaq">{{ __('Add FAQ') }}</flux:button>
             </div>
+        </flux:card>
 
-            <div class="flex justify-end gap-2">
-                <flux:button variant="ghost" :href="route('resources')" wire:navigate class="min-w-24">
-                    {{ __('Cancel') }}
-                </flux:button>
-                <flux:button variant="primary" type="submit" class="min-w-32">
-                    {{ __('Update Resource') }}
-                </flux:button>
+        {{-- Card 5: Related Resources & Publishing --}}
+        <flux:card class="w-full">
+            <flux:heading size="lg" class="mb-4">{{ __('Related & Publishing') }}</flux:heading>
+            <div class="space-y-6">
+                <flux:field>
+                    <flux:label>{{ __('Related Resources') }}</flux:label>
+                    @if($primary_category_id)
+                        <flux:description class="mb-2">{{ __('Resources in the same primary or secondary categories (excluding this one).') }}</flux:description>
+                        @if($this->relatedResourcesOptions->isEmpty())
+                            <flux:text variant="subtle" class="text-sm">{{ __('No other resources in selected categories.') }}</flux:text>
+                        @else
+                            <select wire:model="related_resource_ids" multiple class="mt-1 block w-full max-w-md rounded-lg border border-zinc-200 bg-white py-2 text-sm dark:border-zinc-700 dark:bg-zinc-900" size="5">
+                                @foreach($this->relatedResourcesOptions as $res)
+                                    <option value="{{ $res->id }}">{{ $res->title }}</option>
+                                @endforeach
+                            </select>
+                        @endif
+                    @else
+                        <flux:text variant="subtle" class="text-sm">{{ __('Select primary category to see related resources.') }}</flux:text>
+                    @endif
+                    <flux:error name="related_resource_ids" />
+                </flux:field>
             </div>
-        </form>
-    </flux:card>
+        </flux:card>
+
+        <div class="flex justify-end gap-2">
+            <flux:button variant="ghost" :href="route('resources')" wire:navigate class="min-w-24">
+                {{ __('Cancel') }}
+            </flux:button>
+            <flux:button variant="primary" type="submit" class="min-w-32">
+                {{ __('Update Resource') }}
+            </flux:button>
+        </div>
+    </form>
 </div>

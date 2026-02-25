@@ -22,7 +22,7 @@ class ResourceCategory extends Model
 
     public function resources(): BelongsToMany
     {
-        return $this->belongsToMany(Resource::class, 'category_resource')
+        return $this->belongsToMany(Resource::class, 'category_resource', 'category_id', 'resource_id')
             ->withPivot('is_featured')
             ->withTimestamps();
     }

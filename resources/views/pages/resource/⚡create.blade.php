@@ -220,6 +220,7 @@ new class extends Component
                 <flux:field>
                     <flux:label>{{ __('Primary Category') }}</flux:label>
                     <flux:select wire:model.live="primary_category_id" :placeholder="__('Select primary category')" class="w-full">
+                            <flux:select.option :value="null">Select Category</flux:select.option>
                         @foreach($this->categories as $category)
                             <flux:select.option :value="$category->id">{{ $category->name }}</flux:select.option>
                         @endforeach
@@ -243,12 +244,12 @@ new class extends Component
                     @endif
                 </flux:field>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <flux:field>
+                    <flux:field style="align-content: start;">
                         <flux:label>{{ __('Featured') }}</flux:label>
                         <flux:switch wire:model.boolean="is_featured" />
                         <flux:description>{{ __('Show as featured globally') }}</flux:description>
                     </flux:field>
-                    <flux:field>
+                    <flux:field style="align-content: start;">
                         <flux:label>{{ __('Status') }}</flux:label>
                         <flux:switch wire:model.boolean="isPublished" />
                         <flux:description>{{ $isPublished ? __('Published') : __('Draft') }}</flux:description>

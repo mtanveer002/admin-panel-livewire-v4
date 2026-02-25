@@ -48,7 +48,7 @@ class Resource extends Model implements HasMedia
 
     public function secondaryCategories(): BelongsToMany
     {
-        return $this->belongsToMany(ResourceCategory::class, 'category_resource')
+        return $this->belongsToMany(ResourceCategory::class, 'category_resource', 'resource_id', 'category_id')
             ->withPivot('is_featured')
             ->withTimestamps();
     }
