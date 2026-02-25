@@ -223,7 +223,7 @@ new class extends Component
                 />
                 <flux:field>
                     <flux:label>{{ __('Primary Category') }}</flux:label>
-                    <flux:select wire:model.live="primary_category_id" :placeholder="__('Select primary category')" class="w-full">
+                    <flux:select wire:model.live="primary_category_id" class="w-full">
                             <flux:select.option :value="null">Select Category</flux:select.option>
                         @foreach($this->categories as $category)
                             <flux:select.option :value="$category->id">{{ $category->name }}</flux:select.option>
