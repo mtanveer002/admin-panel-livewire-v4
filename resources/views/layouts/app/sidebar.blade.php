@@ -15,9 +15,22 @@
                     <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>
                         {{ __('Dashboard') }}
                     </flux:sidebar.item>
+                    {{-- Ebooks --}}
                     <flux:sidebar.item icon="book-open-text" :href="route('ebooks')" :current="request()->routeIs('ebooks*')" wire:navigate>
                         {{ __('E Books') }}
                     </flux:sidebar.item>
+
+                    {{-- Resources --}}
+                    <flux:sidebar.group expandable heading="Resources" class="grid">
+                        <flux:sidebar.item icon="folder-plus" :href="route('resources.categories')" :current="request()->routeIs('resources.categories*')" wire:navigate>
+
+                            {{ __('Categories') }}
+                        </flux:sidebar.item>
+                        <flux:sidebar.item icon="briefcase" :href="route('resources')" :current="request()->routeIs('resources')" wire:navigate>
+                            {{ __('Resources') }}
+                        </flux:sidebar.item>
+                    </flux:sidebar.group>
+
                 </flux:sidebar.group>
             </flux:sidebar.nav>
 

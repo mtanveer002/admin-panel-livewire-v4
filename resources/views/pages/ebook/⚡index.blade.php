@@ -67,6 +67,15 @@ new class extends Component
         </flux:button>
     </div>
 
+    <flux:input 
+        wire:model.live.debounce.300ms="search" 
+        type="search" 
+        :placeholder="__('Search by name...')" 
+        icon="magnifying-glass" 
+        class="max-w-md mb-4" 
+        autofocus
+    />
+
     @if($this->ebooks->isEmpty())
         <div class="rounded-xl border border-zinc-200 bg-white p-12 text-center dark:border-zinc-700 dark:bg-zinc-900">
             <flux:icon.book-open class="mx-auto mb-4 size-12 text-zinc-400" />
@@ -77,13 +86,6 @@ new class extends Component
             </flux:button>
         </div>
     @else
-        <flux:input 
-            wire:model.live.debounce.300ms="search" 
-            type="search" 
-            :placeholder="__('Search ebooks by name or description...')" 
-            icon="magnifying-glass" 
-            class="max-w-md mb-4" 
-        />
 
         <flux:table :paginate="$this->ebooks">
             <flux:table.columns>
