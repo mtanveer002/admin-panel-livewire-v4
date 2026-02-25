@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Str;
 
 class ResourceCategory extends Model
@@ -18,6 +19,13 @@ class ResourceCategory extends Model
     protected $casts = [
         'status' => 'boolean',
     ];
+
+    public function resources(): BelongsToMany
+    {
+        return $this->belongsToMany(Resource::class, 'category_resource')
+            ->withPivot('is_featured')
+            ->withTimestamps();
+    }
 
     protected static function booted(): void
     {
