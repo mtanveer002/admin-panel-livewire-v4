@@ -38,8 +38,6 @@ new class extends Component
     public string $secondaryCategorySearch = '';
 
     /** @var array<int> */
-    #[Validate('array')]
-    #[Validate('each:exists:resources,id')]
     public array $related_resource_ids = [];
 
     public bool $is_featured = false;
@@ -78,10 +76,6 @@ new class extends Component
         ])->all();
     }
 
-    public function updatedTitle(string $value): void
-    {
-        $this->slug = Str::slug($value);
-    }
 
     #[Computed]
     public function categories(): Collection
@@ -159,8 +153,20 @@ new class extends Component
         $this->secondary_category_featured[$id] = !($this->secondary_category_featured[$id] ?? false);
     }
 
+    public function selectAllRelatedResources(): void
+    {
+        $this->related_resource_ids = $this->relatedResourcesOptions->pluck('id')->all();
+    }
+
+    public function clearRelatedResources(): void
+    {
+        $this->related_resource_ids = [];
+    }
+
     public function update(): void
     {
+        $this->slug = Str::slug($this->title);
+
         $this->validate([
             'title' => 'required|string|max:255',
             'slug' => 'required|string|max:255|unique:resources,slug,' . $this->resource->id,
@@ -242,7 +248,6 @@ new class extends Component
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <flux:input
                     wire:model="title"
-                    wire:model.live.debounce.300ms="title"
                     :label="__('Title')"
                     type="text"
                     required
@@ -360,11 +365,28 @@ new class extends Component
                         @if($this->relatedResourcesOptions->isEmpty())
                             <flux:text variant="subtle" class="text-sm">{{ __('No other resources in selected categories.') }}</flux:text>
                         @else
-                            <select wire:model="related_resource_ids" multiple class="mt-1 block w-full max-w-md rounded-lg border border-zinc-200 bg-white py-2 text-sm dark:border-zinc-700 dark:bg-zinc-900" size="5">
-                                @foreach($this->relatedResourcesOptions as $res)
-                                    <option value="{{ $res->id }}">{{ $res->title }}</option>
-                                @endforeach
-                            </select>
+                            <x-slide-over
+                                title="{{ __('Related Resources') }}"
+                                :items="$this->relatedResourcesOptions"
+                                item-value="id"
+                                item-label="title"
+                                selected-ids-attribute="related_resource_ids"
+                                select-all-action="selectAllRelatedResources"
+                                unselect-all-action="clearRelatedResources"
+                            >
+                                <x-slot:trigger>
+                                    <flux:button type="button" variant="outline" size="sm" icon="plus">
+                                        {{ __('Add related Resource') }}
+                                    </flux:button>
+                                </x-slot:trigger>
+                            </x-slide-over>
+                            @if(count($related_resource_ids) > 0)
+                                <div class="mt-2 flex flex-wrap gap-2">
+                                    @foreach($this->relatedResourcesOptions->whereIn('id', $related_resource_ids) as $res)
+                                        <span class="inline-flex items-center rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-0.5 text-xs dark:border-zinc-600 dark:bg-zinc-800" title="{{ $res->title }}">{{ \Illuminate\Support\Str::limit($res->title, 40) }}</span>
+                                    @endforeach
+                                </div>
+                            @endif
                         @endif
                     @else
                         <flux:text variant="subtle" class="text-sm">{{ __('Select primary category to see related resources.') }}</flux:text>

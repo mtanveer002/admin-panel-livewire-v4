@@ -89,7 +89,6 @@ new class extends Component
         <flux:table :paginate="$this->resources">
             <flux:table.columns>
                 <flux:table.column sortable :sorted="$sortBy === 'title'" :direction="$sortDirection" wire:click="sort('title')">{{ __('Title') }}</flux:table.column>
-                <flux:table.column sortable :sorted="$sortBy === 'slug'" :direction="$sortDirection" wire:click="sort('slug')">{{ __('Slug') }}</flux:table.column>
                 <flux:table.column sortable :sorted="$sortBy === 'primary_category'" :direction="$sortDirection" wire:click="sort('primary_category')">{{ __('Primary Category') }}</flux:table.column>
                 <flux:table.column>{{ __('Featured') }}</flux:table.column>
                 <flux:table.column sortable :sorted="$sortBy === 'status'" :direction="$sortDirection" wire:click="sort('status')">{{ __('Status') }}</flux:table.column>
@@ -108,11 +107,7 @@ new class extends Component
                                     <flux:icon.document-text class="size-4 text-zinc-400" />
                                 </div>
                             @endif
-                            <span class="font-medium">{{ $resource->title }}</span>
-                        </flux:table.cell>
-
-                        <flux:table.cell>
-                            <flux:text variant="subtle" class="font-mono text-sm">{{ $resource->slug }}</flux:text>
+                            <span class="font-medium" title="{{ $resource->title }}">{{ \Illuminate\Support\Str::limit($resource->title, 50) }}</span>
                         </flux:table.cell>
 
                         <flux:table.cell>
