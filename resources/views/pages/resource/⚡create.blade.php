@@ -77,7 +77,6 @@ new class extends Component
     {
         $search = trim($this->secondaryCategorySearch);
         return $this->categories
-            ->when($this->primary_category_id !== null, fn ($c) => $c->where('id', '!=', $this->primary_category_id))
             ->when($search !== '', fn ($c) => $c->filter(fn ($cat) => str_contains(strtolower($cat->name), strtolower($search)) || str_contains(strtolower($cat->slug ?? ''), strtolower($search))))
             ->values();
     }
@@ -85,10 +84,10 @@ new class extends Component
     #[Computed]
     public function relatedResourcesOptions(): Collection
     {
-        $categoryIds = array_values(array_filter(array_merge(
-            $this->primary_category_id ? [$this->primary_category_id] : [],
-            $this->secondary_category_ids
-        )));
+        $primary = $this->primary_category_id ? [$this->primary_category_id] : [];
+        $secondary = is_array($this->secondary_category_ids) ? $this->secondary_category_ids : [];
+
+        $categoryIds = array_values(array_filter(array_merge($primary, $secondary)));
 
         if (empty($categoryIds)) {
             return collect();
@@ -487,7 +486,7 @@ new class extends Component
             <div class="space-y-6">
                 <flux:field>
                     <flux:label>{{ __('Related Resources') }}</flux:label>
-                    @if($primary_category_id)
+                    @if($primary_category_id || !empty($secondary_category_ids))
                         <flux:description class="mb-2">{{ __('Resources in the same primary or secondary categories.') }}</flux:description>
                         @if($this->relatedResourcesOptions->isEmpty())
                             <flux:text variant="subtle" class="text-sm">{{ __('No other resources in selected categories yet.') }}</flux:text>
@@ -516,7 +515,7 @@ new class extends Component
                             @endif
                         @endif
                     @else
-                        <flux:text variant="subtle" class="text-sm">{{ __('Select primary category to see related resources.') }}</flux:text>
+                        <flux:text variant="subtle" class="text-sm">{{ __('Select primary or secondary category to see related resources.') }}</flux:text>
                     @endif
                     <flux:error name="related_resource_ids" />
                 </flux:field>

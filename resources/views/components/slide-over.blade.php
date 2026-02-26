@@ -7,9 +7,10 @@
     'selectedIdsAttribute' => '',
     'selectAllAction' => '',
     'unselectAllAction' => '',
+    'searchPlaceholder' => __('Search…'),
 ])
 
-<div x-data="{ open: false }" {{ $attributes }}>
+<div x-data="{ open: false, searchQuery: '' }" {{ $attributes }}>
     {{-- Trigger --}}
     @if(isset($trigger) && $trigger->isNotEmpty())
         <div @click="open = true">
@@ -66,6 +67,19 @@
                 </button>
             </div>
 
+            @if($items !== null && $items->isNotEmpty())
+                {{-- Search bar --}}
+                <div class="flex shrink-0 border-b border-zinc-200 px-4 py-3 dark:border-zinc-700">
+                    <flux:input
+                        type="search"
+                        placeholder="{{ $searchPlaceholder }}"
+                        x-model.debounce.300ms="searchQuery"
+                        class="w-full"
+                        icon="magnifying-glass"
+                    />
+                </div>
+            @endif
+
             <div class="flex-1 overflow-y-auto p-4">
                 @if($items !== null && $items->isNotEmpty())
                     {{-- Select all / Unselect CTAs --}}
@@ -88,8 +102,19 @@
                             @php
                                 $value = is_object($item) ? $item->{$itemValue} : $item[$itemValue];
                                 $label = is_object($item) ? $item->{$itemLabel} : $item[$itemLabel];
+                                $labelLower = mb_strtolower($label);
                             @endphp
-                            <label class="flex cursor-pointer items-center gap-3 rounded-lg border border-zinc-200 px-3 py-2.5 text-sm hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800/50" wire:key="slide-over-item-{{ $value }}">
+                            <label
+                                class="flex cursor-pointer items-center gap-3 rounded-lg border border-zinc-200 px-3 py-2.5 text-sm hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800/50"
+                                wire:key="slide-over-item-{{ $value }}"
+                                x-show="!searchQuery || {{ json_encode($labelLower) }}.includes(searchQuery.toLowerCase())"
+                                x-transition:enter="transition ease-out duration-150"
+                                x-transition:enter-start="opacity-0"
+                                x-transition:enter-end="opacity-100"
+                                x-transition:leave="transition ease-in duration-100"
+                                x-transition:leave-start="opacity-100"
+                                x-transition:leave-end="opacity-0"
+                            >
                                 <input
                                     type="checkbox"
                                     wire:model.live="{{ $selectedIdsAttribute }}"
