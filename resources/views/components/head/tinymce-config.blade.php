@@ -1,5 +1,9 @@
 <script>
 (function() {
+    if (window.TinyMceLivewire) {
+        return;
+    }
+
     function getLivewireFromForm(form) {
         if (!form || !form.closest) return null;
         var root = form.closest('[wire\\:id]');
@@ -11,6 +15,7 @@
 
     function getTinymceConfig() {
         var isDark = document.documentElement.classList.contains('dark');
+
         return {
             selector: 'textarea.tinymce-editor',
             skin: isDark ? 'oxide-dark' : 'oxide',
@@ -55,23 +60,16 @@
         };
     }
 
-    var morphHookRegistered = false;
+    var hooksRegistered = false;
 
-    function initTinyMCE() {
-        var tinymceConfig = getTinymceConfig();
-        tinymce.init(tinymceConfig);
+    function initAllEditors() {
+        if (typeof tinymce === 'undefined') return;
 
-        if (typeof Livewire !== 'undefined' && !morphHookRegistered) {
-            morphHookRegistered = true;
-            Livewire.hook('morph.updated', function() {
-                initTinyMCEForNewEditors();
-            });
-        }
-    }
-
-    function initTinyMCEForNewEditors() {
         var config = getTinymceConfig();
         document.querySelectorAll('textarea.tinymce-editor').forEach(function(el) {
+            if (!el.id) {
+                return;
+            }
             if (!tinymce.get(el.id)) {
                 var singleConfig = Object.assign({}, config, { selector: '#' + el.id });
                 tinymce.init(singleConfig);
@@ -79,26 +77,63 @@
         });
     }
 
-    document.addEventListener('livewire:init', function() {
-        initTinyMCE();
+    function initNewEditors() {
+        if (typeof tinymce === 'undefined') return;
 
-        if (typeof Livewire !== 'undefined') {
-            Livewire.on('refresh-tinymce', function () {
-                // Defer so Livewire has finished re-rendering the DOM (new section textarea exists)
-                setTimeout(function () {
-                    initTinyMCEForNewEditors();
-                }, 0);
+        var config = getTinymceConfig();
+        document.querySelectorAll('textarea.tinymce-editor').forEach(function(el) {
+            if (!el.id) {
+                return;
+            }
+            if (!tinymce.get(el.id)) {
+                var singleConfig = Object.assign({}, config, { selector: '#' + el.id });
+                tinymce.init(singleConfig);
+            }
+        });
+    }
+
+    function destroyAllEditors() {
+        if (typeof tinymce === 'undefined') return;
+
+        try {
+            tinymce.get().forEach(function(ed) {
+                try {
+                    tinymce.remove(ed);
+                } catch (e) {}
             });
-        }
+        } catch (e) {}
+    }
+
+    window.TinyMceLivewire = {
+        getConfig: getTinymceConfig,
+        initAll: initAllEditors,
+        initNew: initNewEditors,
+        destroyAll: destroyAllEditors
+    };
+
+    function registerLivewireHooks() {
+        if (hooksRegistered || typeof Livewire === 'undefined') return;
+        hooksRegistered = true;
+
+        Livewire.hook('morph.updated', function() {
+            initNewEditors();
+        });
+
+        Livewire.on('refresh-tinymce', function () {
+            setTimeout(function () {
+                initNewEditors();
+            }, 0);
+        });
+    }
+
+    document.addEventListener('livewire:init', function() {
+        registerLivewireHooks();
+        initAllEditors();
     });
 
     document.addEventListener('livewire:navigated', function() {
-        if (typeof tinymce !== 'undefined') {
-            tinymce.get().forEach(function(ed) {
-                try { tinymce.remove(ed); } catch (e) {}
-            });
-            initTinyMCE();
-        }
+        destroyAllEditors();
+        initAllEditors();
     });
 
     document.addEventListener('submit', function(e) {
@@ -111,7 +146,10 @@
         var hasTinymce = false;
         form.querySelectorAll('textarea.tinymce-editor').forEach(function(el) {
             var prop = el.getAttribute('data-livewire-property');
-            var ed = tinymce.get(el.id);
+            if (!el.id) {
+                return;
+            }
+            var ed = typeof tinymce !== 'undefined' ? tinymce.get(el.id) : null;
             if (prop && ed) {
                 hasTinymce = true;
                 var content = ed.getContent();

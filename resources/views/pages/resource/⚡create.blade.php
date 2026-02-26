@@ -351,13 +351,23 @@ new class extends Component
                 @if(count($sections) > 0)
                     <div class="flex flex-wrap gap-2">
                         @foreach($sections as $index => $section)
-                            <button
-                                type="button"
-                                class="inline-flex items-center rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-0.5 text-xs font-medium text-zinc-800 hover:bg-zinc-100 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700"
-                                wire:click="openSectionModal({{ $index }})"
-                            >
-                                {{ \Illuminate\Support\Str::limit($section['heading'] ?? __('Untitled section'), 40) }}
-                            </button>
+                            <div class="inline-flex items-center gap-1">
+                                <button
+                                    type="button"
+                                    class="inline-flex items-center rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-0.5 text-sm font-medium text-zinc-800 hover:bg-zinc-100 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700"
+                                    wire:click="openSectionModal({{ $index }})"
+                                >
+                                    {{ \Illuminate\Support\Str::limit($section['heading'] ?? __('Untitled section'), 40) }}
+                                </button>
+                                <button
+                                    type="button"
+                                    class="inline-flex items-center rounded-full border border-transparent px-1 py-0.5 text-sm text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/40"
+                                    wire:click.stop="removeSection({{ $index }})"
+                                    aria-label="{{ __('Remove section') }}"
+                                >
+                                    ✕
+                                </button>
+                            </div>
                         @endforeach
                     </div>
                 @else

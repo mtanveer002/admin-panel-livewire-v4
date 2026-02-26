@@ -51,6 +51,19 @@ new class extends Component
     /** @var array<int, array{question: string, answer: string}> */
     public array $faqs = [];
 
+    public bool $sectionModalOpen = false;
+
+    public ?int $editingSectionIndex = null;
+
+    public string $sectionHeading = '';
+
+    public string $sectionContent = '';
+
+    public string $sectionModalAction = 'save';
+
+    /** Incremented on Save and Next so the modal form (and TinyMCE) is recreated and re-initialized. */
+    public int $sectionFormKey = 0;
+
     public function mount(Resource $resource): void
     {
         $this->resource = $resource;
@@ -119,11 +132,64 @@ new class extends Component
         }
     }
 
+    public function openSectionModal(?int $index = null): void
+    {
+        if ($index === null) {
+            $this->sectionHeading = '';
+            $this->sectionContent = '';
+            $this->editingSectionIndex = null;
+        } else {
+            $section = $this->sections[$index] ?? ['heading' => '', 'content' => ''];
+            $this->sectionHeading = $section['heading'] ?? '';
+            $this->sectionContent = $section['content'] ?? '';
+            $this->editingSectionIndex = $index;
+        }
+
+        $this->sectionFormKey++;
+        $this->sectionModalOpen = true;
+        $this->dispatch('refresh-tinymce');
+    }
+
+    public function closeSectionModal(): void
+    {
+        $this->sectionModalOpen = false;
+        $this->editingSectionIndex = null;
+    }
+
+    public function handleSectionSubmit(): void
+    {
+        $heading = $this->sectionHeading;
+        $content = $this->sectionContent;
+
+        if ($this->editingSectionIndex !== null) {
+            $this->sections[$this->editingSectionIndex] = [
+                'heading' => $heading,
+                'content' => $content,
+            ];
+
+            $this->closeSectionModal();
+        } else {
+            $this->sections[] = [
+                'heading' => $heading,
+                'content' => $content,
+            ];
+
+            if ($this->sectionModalAction === 'save_and_next') {
+                $this->sectionHeading = '';
+                $this->sectionContent = '';
+                $this->sectionFormKey++;
+                $this->dispatch('refresh-tinymce');
+            } else {
+                $this->closeSectionModal();
+            }
+        }
+
+        $this->sectionModalAction = 'save';
+    }
+
     public function addSection(): void
     {
-        $this->sections[] = ['heading' => '', 'content' => ''];
-
-        $this->dispatch('refresh-tinymce');
+        $this->openSectionModal();
     }
 
     public function removeSection(int $index): void
@@ -321,23 +387,35 @@ new class extends Component
         <flux:card class="w-full">
             <flux:heading size="lg" class="mb-4">{{ __('Sections') }}</flux:heading>
             <div class="space-y-4">
-                @foreach($sections as $index => $section)
-                    <div class="rounded-lg border border-zinc-200 p-4 dark:border-zinc-700" wire:key="section-{{ $index }}">
-                        <div class="flex items-start justify-between gap-2">
-                            <div class="min-w-0 flex-1 space-y-2">
-                                <flux:input wire:model="sections.{{ $index }}.heading" :label="__('Heading')" type="text" />
-                                <x-tinymce-editor
-                                    :wire-model="'sections.' . $index . '.content'"
-                                    :value="$section['content'] ?? ''"
-                                    :label="__('Content')"
-                                    :id="'section-content-' . $index"
-                                />
+                @if(count($sections) > 0)
+                    <div class="flex flex-wrap gap-2">
+                        @foreach($sections as $index => $section)
+                            <div class="inline-flex items-center gap-1">
+                                <button
+                                    type="button"
+                                    class="inline-flex items-center rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-0.5 text-sm font-medium text-zinc-800 hover:bg-zinc-100 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700"
+                                    wire:click="openSectionModal({{ $index }})"
+                                >
+                                    {{ \Illuminate\Support\Str::limit($section['heading'] ?? __('Untitled section'), 40) }}
+                                </button>
+                                <button
+                                    type="button"
+                                    class="inline-flex items-center rounded-full border border-transparent px-1 py-0.5 text-sm text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/40"
+                                    wire:click.stop="removeSection({{ $index }})"
+                                    aria-label="{{ __('Remove section') }}"
+                                >
+                                    ✕
+                                </button>
                             </div>
-                            <flux:button type="button" variant="ghost" size="sm" icon="trash" wire:click="removeSection({{ $index }})" class="shrink-0 text-red-600">{{ __('Remove') }}</flux:button>
-                        </div>
+                        @endforeach
                     </div>
-                @endforeach
-                <flux:button type="button" variant="outline" size="sm" icon="plus" wire:click="addSection">{{ __('Add section') }}</flux:button>
+                @else
+                    <flux:text variant="subtle" class="text-sm">{{ __('No sections added yet.') }}</flux:text>
+                @endif
+
+                <flux:button type="button" variant="outline" size="sm" icon="plus" wire:click="openSectionModal">
+                    {{ __('Add section') }}
+                </flux:button>
             </div>
         </flux:card>
 
@@ -389,7 +467,7 @@ new class extends Component
                             @if(count($related_resource_ids) > 0)
                                 <div class="mt-2 flex flex-wrap gap-2">
                                     @foreach($this->relatedResourcesOptions->whereIn('id', $related_resource_ids) as $res)
-                                        <span class="inline-flex items-center rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-0.5 text-xs dark:border-zinc-600 dark:bg-zinc-800" title="{{ $res->title }}">{{ \Illuminate\Support\Str::limit($res->title, 40) }}</span>
+                                        <span class="inline-flex items-center rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-0.5 text-sm dark:border-zinc-600 dark:bg-zinc-800" title="{{ $res->title }}">{{ \Illuminate\Support\Str::limit($res->title, 40) }}</span>
                                     @endforeach
                                 </div>
                             @endif
@@ -411,4 +489,93 @@ new class extends Component
             </flux:button>
         </div>
     </form>
+
+    <flux:modal
+        wire:model="sectionModalOpen"
+        name="section-modal"
+        class="max-w-3xl"
+    >
+        @if($sectionModalOpen)
+            <form
+                wire:key="section-form-{{ $sectionFormKey }}"
+                wire:submit.prevent="handleSectionSubmit"
+                data-tinymce-submit="handleSectionSubmit"
+                class="space-y-6"
+            >
+                <div class="space-y-4">
+                    <flux:heading size="lg">
+                        {{ $editingSectionIndex === null ? __('Add section') : __('Edit section') }}
+                    </flux:heading>
+
+                    <flux:input
+                        wire:model="sectionHeading"
+                        :label="__('Heading')"
+                        type="text"
+                    />
+
+                    <x-tinymce-editor
+                        wireModel="sectionContent"
+                        :label="__('Content')"
+                        :value="$sectionContent"
+                        :id="'section-modal-content-' . $sectionFormKey"
+                    />
+                </div>
+
+                <div class="flex justify-end gap-2">
+                    <flux:modal.close>
+                        <flux:button type="button" variant="ghost">
+                            {{ __('Cancel') }}
+                        </flux:button>
+                    </flux:modal.close>
+
+                    @if($editingSectionIndex === null)
+                        <flux:button
+                            type="button"
+                            variant="outline"
+                            wire:target="handleSectionSubmit"
+                            wire:loading.attr="disabled"
+                            x-on:click="$wire.set('sectionModalAction', 'save_and_next'); $el.closest('form').requestSubmit();"
+                        >
+                            <span wire:loading.remove wire:target="handleSectionSubmit">
+                                {{ __('Save and Next') }}
+                            </span>
+                            <span wire:loading wire:target="handleSectionSubmit">
+                                {{ __('Preparing next editor...') }}
+                            </span>
+                        </flux:button>
+
+                        <flux:button
+                            type="button"
+                            variant="primary"
+                            wire:target="handleSectionSubmit"
+                            wire:loading.attr="disabled"
+                            x-on:click="$wire.set('sectionModalAction', 'save'); $el.closest('form').requestSubmit();"
+                        >
+                            <span wire:loading.remove wire:target="handleSectionSubmit">
+                                {{ __('Save') }}
+                            </span>
+                            <span wire:loading wire:target="handleSectionSubmit">
+                                {{ __('Saving...') }}
+                            </span>
+                        </flux:button>
+                    @else
+                        <flux:button
+                            type="button"
+                            variant="primary"
+                            wire:target="handleSectionSubmit"
+                            wire:loading.attr="disabled"
+                            x-on:click="$wire.set('sectionModalAction', 'update'); $el.closest('form').requestSubmit();"
+                        >
+                            <span wire:loading.remove wire:target="handleSectionSubmit">
+                                {{ __('Update') }}
+                            </span>
+                            <span wire:loading wire:target="handleSectionSubmit">
+                                {{ __('Updating...') }}
+                            </span>
+                        </flux:button>
+                    @endif
+                </div>
+            </form>
+        @endif
+    </flux:modal>
 </div>
