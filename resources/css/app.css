@@ -64,3 +64,15 @@ select:focus[data-flux-control] {
 /* \[:where(&)\]:size-4 {
     @apply size-4;
 } */
+
+/* TinyMCE: no layout containment so dropdowns position correctly; wrapper keeps min-height to avoid shift */
+.tinymce-editor-wrapper .tox-tinymce {
+    border-radius: 0.5rem;
+}
+
+/* Prevent TinyMCE aux/silver-sink container from causing horizontal overflow (it gets width: 1905px on init) */
+.tox-tinymce-aux {
+    max-width: 100vw !important;
+    width: 100% !important;
+    box-sizing: border-box;
+}

@@ -35,4 +35,15 @@ return [
         ],
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | TinyMCE (Rich Text Editor)
+    |--------------------------------------------------------------------------
+    | Add TINYMCE_API_KEY=your-api-key to your .env file.
+    | Get a free API key at: https://www.tiny.cloud/auth/signup/
+    */
+    'tinymce' => [
+        'api_key' => env('TINYMCE_API_KEY', 'no-api-key'),
+    ],
+
 ];

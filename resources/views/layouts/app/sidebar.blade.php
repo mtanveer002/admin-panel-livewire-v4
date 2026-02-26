@@ -102,6 +102,8 @@
         @endpersist
         @livewire('toast-session-bridge')
 
+        <x-head.tinymce-config />
+        @stack('scripts')
         @livewireScriptConfig
         @fluxScripts
     </body>

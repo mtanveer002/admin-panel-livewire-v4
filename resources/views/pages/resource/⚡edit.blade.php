@@ -122,6 +122,8 @@ new class extends Component
     public function addSection(): void
     {
         $this->sections[] = ['heading' => '', 'content' => ''];
+
+        $this->dispatch('refresh-tinymce');
     }
 
     public function removeSection(int $index): void
@@ -201,7 +203,6 @@ new class extends Component
         $this->resource->secondaryCategories()->sync($syncData);
 
         $this->resource->relatedResources()->sync(array_values($this->related_resource_ids));
-
         $this->resource->sections()->delete();
         foreach ($this->sections as $i => $section) {
             if (trim($section['heading'] ?? '') !== '' || trim($section['content'] ?? '') !== '') {
@@ -241,7 +242,7 @@ new class extends Component
         <flux:text class="mt-2">{{ __('Update resource information') }}</flux:text>
     </div>
 
-    <form wire:submit="update" class="space-y-6">
+    <form wire:submit="update" data-tinymce-submit="update" class="space-y-6">
         {{-- Card 1: Basic Information --}}
         <flux:card class="w-full">
             <flux:heading size="lg" class="mb-4">{{ __('Basic Information') }}</flux:heading>
@@ -325,7 +326,12 @@ new class extends Component
                         <div class="flex items-start justify-between gap-2">
                             <div class="min-w-0 flex-1 space-y-2">
                                 <flux:input wire:model="sections.{{ $index }}.heading" :label="__('Heading')" type="text" />
-                                <flux:textarea wire:model="sections.{{ $index }}.content" :label="__('Content')" rows="4" />
+                                <x-tinymce-editor
+                                    :wire-model="'sections.' . $index . '.content'"
+                                    :value="$section['content'] ?? ''"
+                                    :label="__('Content')"
+                                    :id="'section-content-' . $index"
+                                />
                             </div>
                             <flux:button type="button" variant="ghost" size="sm" icon="trash" wire:click="removeSection({{ $index }})" class="shrink-0 text-red-600">{{ __('Remove') }}</flux:button>
                         </div>
