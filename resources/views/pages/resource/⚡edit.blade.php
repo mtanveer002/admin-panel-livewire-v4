@@ -3,6 +3,7 @@
 use App\Models\Resource;
 use App\Models\ResourceCategory;
 use App\Models\ResourceFaq;
+use App\Models\ResourceLearnMoreLink;
 use App\Models\ResourceSection;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -48,6 +49,9 @@ new class extends Component
     /** @var array<int, array{heading: string, content: string}> */
     public array $sections = [];
 
+    /** @var array<int, array{name: string, url: string}> */
+    public array $learnMoreLinks = [];
+
     /** @var array<int, array{question: string, answer: string}> */
     public array $faqs = [];
 
@@ -81,6 +85,11 @@ new class extends Component
         $this->sections = $resource->sections->map(fn ($s) => [
             'heading' => $s->heading,
             'content' => $s->content,
+        ])->all();
+
+        $this->learnMoreLinks = $resource->learnMoreLinks->map(fn ($l) => [
+            'name' => $l->name,
+            'url' => $l->url,
         ])->all();
 
         $this->faqs = $resource->faqs->map(fn ($f) => [
@@ -207,6 +216,16 @@ new class extends Component
         array_splice($this->faqs, $index, 1);
     }
 
+    public function addLearnMoreLink(): void
+    {
+        $this->learnMoreLinks[] = ['name' => '', 'url' => ''];
+    }
+
+    public function removeLearnMoreLink(int $index): void
+    {
+        array_splice($this->learnMoreLinks, $index, 1);
+    }
+
     public function removeSecondaryCategory(int $id): void
     {
         $this->secondary_category_ids = array_values(array_filter(
@@ -288,6 +307,18 @@ new class extends Component
                     'resource_id' => $this->resource->id,
                     'question' => $faq['question'] ?? '',
                     'answer' => $faq['answer'] ?? '',
+                    'sort_order' => $i,
+                ]);
+            }
+        }
+
+        $this->resource->learnMoreLinks()->delete();
+        foreach ($this->learnMoreLinks as $i => $link) {
+            if (trim($link['name'] ?? '') !== '' || trim($link['url'] ?? '') !== '') {
+                ResourceLearnMoreLink::create([
+                    'resource_id' => $this->resource->id,
+                    'name' => $link['name'] ?? '',
+                    'url' => $link['url'] ?? '',
                     'sort_order' => $i,
                 ]);
             }
@@ -419,22 +450,79 @@ new class extends Component
             </div>
         </flux:card>
 
-        {{-- Card 4: FAQs --}}
+        {{-- Card 4: Learn More --}}
+        <flux:card class="w-full">
+            <flux:heading size="lg" class="mb-4">{{ __('Learn More') }}</flux:heading>
+            <div class="space-y-4">
+                @foreach($learnMoreLinks as $index => $link)
+                    <div class="rounded-lg border border-zinc-200 p-4 dark:border-zinc-700" wire:key="learn-more-{{ $index }}">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0 flex-1 grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <flux:input
+                                    wire:model="learnMoreLinks.{{ $index }}.name"
+                                    :label="__('Name')"
+                                    type="text"
+                                />
+                                <flux:input
+                                    wire:model="learnMoreLinks.{{ $index }}.url"
+                                    :label="__('Link')"
+                                    type="text"
+                                />
+                            </div>
+                            <flux:button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                icon="trash"
+                                wire:click="removeLearnMoreLink({{ $index }})"
+                                class="shrink-0 text-red-600"
+                            >
+                                {{ __('Remove') }}
+                            </flux:button>
+                        </div>
+                    </div>
+                @endforeach
+                <flux:button type="button" variant="outline" size="sm" icon="plus" wire:click="addLearnMoreLink">
+                    {{ __('+Add Link') }}
+                </flux:button>
+            </div>
+        </flux:card>
+
+        {{-- Card 5: FAQs --}}
         <flux:card class="w-full">
             <flux:heading size="lg" class="mb-4">{{ __('FAQs') }}</flux:heading>
             <div class="space-y-4">
                 @foreach($faqs as $index => $faq)
                     <div class="rounded-lg border border-zinc-200 p-4 dark:border-zinc-700" wire:key="faq-{{ $index }}">
-                        <div class="flex items-start justify-between gap-2">
-                            <div class="min-w-0 flex-1 space-y-2">
-                                <flux:input wire:model="faqs.{{ $index }}.question" :label="__('Question')" type="text" />
-                                <flux:textarea wire:model="faqs.{{ $index }}.answer" :label="__('Answer')" rows="3" />
+                        <div class="flex items-center justify-between gap-4">
+                            <div class="min-w-0 flex-1 grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <flux:input
+                                    wire:model="faqs.{{ $index }}.question"
+                                    :label="__('Question')"
+                                    type="text"
+                                />
+                                <flux:textarea
+                                    wire:model="faqs.{{ $index }}.answer"
+                                    :label="__('Answer')"
+                                    rows="3"
+                                />
                             </div>
-                            <flux:button type="button" variant="ghost" size="sm" icon="trash" wire:click="removeFaq({{ $index }})" class="shrink-0 text-red-600">{{ __('Remove') }}</flux:button>
+                            <flux:button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                icon="trash"
+                                wire:click="removeFaq({{ $index }})"
+                                class="shrink-0 text-red-600"
+                            >
+                                {{ __('Remove') }}
+                            </flux:button>
                         </div>
                     </div>
                 @endforeach
-                <flux:button type="button" variant="outline" size="sm" icon="plus" wire:click="addFaq">{{ __('Add FAQ') }}</flux:button>
+                <flux:button type="button" variant="outline" size="sm" icon="plus" wire:click="addFaq">
+                    {{ __('Add FAQ') }}
+                </flux:button>
             </div>
         </flux:card>
 
@@ -449,6 +537,13 @@ new class extends Component
                         @if($this->relatedResourcesOptions->isEmpty())
                             <flux:text variant="subtle" class="text-sm">{{ __('No other resources in selected categories.') }}</flux:text>
                         @else
+                            @if(count($related_resource_ids) > 0)
+                                <div class="mt-2 flex flex-wrap gap-2">
+                                    @foreach($this->relatedResourcesOptions->whereIn('id', $related_resource_ids) as $res)
+                                        <span class="inline-flex items-center rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-0.5 text-sm dark:border-zinc-600 dark:bg-zinc-800" title="{{ $res->title }}">{{ \Illuminate\Support\Str::limit($res->title, 40) }}</span>
+                                    @endforeach
+                                </div>
+                            @endif
                             <x-slide-over
                                 title="{{ __('Related Resources') }}"
                                 :items="$this->relatedResourcesOptions"
@@ -460,17 +555,10 @@ new class extends Component
                             >
                                 <x-slot:trigger>
                                     <flux:button type="button" variant="outline" size="sm" icon="plus">
-                                        {{ __('Add related Resource') }}
+                                        {{ __('Update Related Resource') }}
                                     </flux:button>
                                 </x-slot:trigger>
                             </x-slide-over>
-                            @if(count($related_resource_ids) > 0)
-                                <div class="mt-2 flex flex-wrap gap-2">
-                                    @foreach($this->relatedResourcesOptions->whereIn('id', $related_resource_ids) as $res)
-                                        <span class="inline-flex items-center rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-0.5 text-sm dark:border-zinc-600 dark:bg-zinc-800" title="{{ $res->title }}">{{ \Illuminate\Support\Str::limit($res->title, 40) }}</span>
-                                    @endforeach
-                                </div>
-                            @endif
                         @endif
                     @else
                         <flux:text variant="subtle" class="text-sm">{{ __('Select primary category to see related resources.') }}</flux:text>

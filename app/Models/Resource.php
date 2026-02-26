@@ -69,6 +69,11 @@ class Resource extends Model implements HasMedia
         return $this->hasMany(ResourceFaq::class)->orderBy('sort_order');
     }
 
+    public function learnMoreLinks(): HasMany
+    {
+        return $this->hasMany(ResourceLearnMoreLink::class)->orderBy('sort_order');
+    }
+
     protected static function booted(): void
     {
         static::creating(function (Resource $model) {
