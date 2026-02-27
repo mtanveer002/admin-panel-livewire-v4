@@ -132,6 +132,11 @@ new class extends Component
 
     public function handleSectionSubmit(): void
     {
+        $this->validate([
+            'sectionHeading' => 'required|string',
+            'sectionContent' => 'required|string',
+        ]);
+
         $heading = $this->sectionHeading;
         $content = $this->sectionContent;
 
@@ -359,7 +364,7 @@ new class extends Component
         {{-- Card 2: Secondary Categories --}}
         <flux:card class="w-full">
             <flux:heading size="lg" class="mb-4">{{ __('Secondary Categories') }}</flux:heading>
-            <flux:description class="mb-4">{{ __('Optionally add this resource to more categories. Search and select multiple.') }}</flux:description>
+            <flux:description class="mb-4">{{ __('Search and select multiple. Click on a star to toggle featured as category.') }}</flux:description>
             <x-secondary-category-picker
                 :filteredCategories="$this->filteredSecondaryCategories"
                 :categories="$this->categories"
@@ -535,7 +540,7 @@ new class extends Component
     <flux:modal
         wire:model="sectionModalOpen"
         name="section-modal"
-        class="max-w-3xl"
+        class="w-[70vw] h-[71vh] max-w-[70vw] max-h-[71vh]"
     >
         @if($sectionModalOpen)
             <form
@@ -553,6 +558,7 @@ new class extends Component
                         wire:model="sectionHeading"
                         :label="__('Heading')"
                         type="text"
+                        required
                     />
 
                     <x-tinymce-editor

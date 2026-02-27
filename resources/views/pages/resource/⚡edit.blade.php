@@ -167,6 +167,11 @@ new class extends Component
 
     public function handleSectionSubmit(): void
     {
+        $this->validate([
+            'sectionHeading' => 'required|string',
+            'sectionContent' => 'required|string',
+        ]);
+
         $heading = $this->sectionHeading;
         $content = $this->sectionContent;
 
@@ -578,11 +583,13 @@ new class extends Component
         </div>
     </form>
 
-    <flux:modal
-        wire:model="sectionModalOpen"
-        name="section-modal"
-        class="max-w-3xl"
+    <flux:modal 
+        wire:model="sectionModalOpen" 
+        name="section-modal" 
+        class="w-[70vw] h-[71vh] max-w-[70vw] max-h-[71vh]"
+        @close="closeSectionModal"
     >
+
         @if($sectionModalOpen)
             <form
                 wire:key="section-form-{{ $sectionFormKey }}"
@@ -599,6 +606,7 @@ new class extends Component
                         wire:model="sectionHeading"
                         :label="__('Heading')"
                         type="text"
+                        required
                     />
 
                     <x-tinymce-editor
